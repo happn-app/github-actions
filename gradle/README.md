@@ -46,3 +46,21 @@ jobs:
 | `java-version` | `21`              | JDK that runs Gradle. A toolchain the build declares is still provisioned by Gradle |
 | `java-distribution` | `temurin`    | Distribution of that JDK. Use `zulu` on `arc-runner-android`, the one it has preinstalled |
 | `chromium`     | `false`           | Install Chromium with nix and export `CHROME_BIN`, for Kotlin/Wasm or Kotlin/JS browser tests. The runner needs nix |
+
+## gradle-spotless.yml
+
+Checks the formatting with `./gradlew spotlessCheck`. The rules stay in the caller's build: its
+Spotless configuration, its ktlint version and its `.editorconfig`. `./gradlew spotlessApply` fixes
+a failure locally.
+
+```yaml
+jobs:
+  spotless:
+    name: Spotless
+    uses: happn-app/github-actions/.github/workflows/gradle-spotless.yml@master
+```
+
+| Input          | Default           |                                                                         |
+|----------------|-------------------|-------------------------------------------------------------------------|
+| `runs-on`      | `arc-runner-java` | Runner label. `spotlessCheck` needs no Android SDK, even in an Android build |
+| `java-version` | `21`              | JDK that runs Gradle                                                    |
