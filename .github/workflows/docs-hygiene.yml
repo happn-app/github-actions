@@ -1,0 +1,64 @@
+name: Docs hygiene
+
+on:
+  workflow_call:
+    inputs:
+      banned:
+        description: Extended regular expression of the tokens no markdown file may contain, matched case-insensitively. Empty bans nothing.
+        required: false
+        default: ''
+        type: string
+      allowlist:
+        description: Extended regular expression of the paths allowed to contain a banned token.
+        required: false
+        default: ''
+        type: string
+      roots:
+        description: Extended regular expression of the top-level folders whose backticked paths are checked, as in core|server|\.github. Empty checks none.
+        required: false
+        default: ''
+        type: string
+      runs-on:
+        description: Runner label for the job.
+        required: false
+        default: arc-runner-tiny
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check-docs:
+    name: check-docs
+    runs-on: ${{ inputs.runs-on }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/checkout@v7
+        with:
+          repository: happn-app/github-actions
+          ref: ${{ github.job_workflow_sha }}
+          path: .docs-hygiene
+          sparse-checkout: docs-hygiene
+
+      - name: Check the changed markdown files
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          DOCS_BANNED: ${{ inputs.banned }}
+          DOCS_ALLOWLIST: ${{ inputs.allowlist }}
+          DOCS_ROOTS: ${{ inputs.roots }}
+        run: |
+          changed=()
+          while IFS= read -r line; do changed+=("$line"); done \
+            < <(git diff --name-only --diff-filter=d "$BASE_SHA" "$HEAD_SHA" -- '*.md')
+          if [ "${#changed[@]}" -eq 0 ]; then
+            echo "No markdown changes."
+            exit 0
+          fi
+          printf 'Checking %d file(s):\n' "${#changed[@]}"
+          printf '  %s\n' "${changed[@]}"
+          .docs-hygiene/docs-hygiene/check-docs.sh "${changed[@]}"
