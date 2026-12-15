@@ -33,7 +33,8 @@ jobs:
         with:
           distribution: ${{ inputs.java-distribution }}
           java-version: ${{ inputs.java-version }}
-          cache: gradle
+
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Analyse the Kotlin sources
         run: ./gradlew detekt
