@@ -65,3 +65,21 @@ jobs:
 | `runs-on`      | `arc-runner-java` | Runner label. `spotlessCheck` needs no Android SDK, even in an Android build |
 | `java-version` | `21`              | JDK that runs Gradle                                                    |
 | `java-distribution` | `temurin`    | Distribution of that JDK. Use `zulu` on `arc-runner-android`      |
+
+## gradle-detekt.yml
+
+Runs the static analysis with `./gradlew detekt`. The rules stay in the caller's build: its detekt
+configuration and baselines. When the job fails, the reports of every module are uploaded as the
+`detekt-reports` artifact.
+
+```yaml
+jobs:
+  detekt:
+    name: Detekt
+    uses: happn-app/github-actions/.github/workflows/gradle-detekt.yml@master
+```
+
+| Input          | Default           |                                                                   |
+|----------------|-------------------|-------------------------------------------------------------------|
+| `runs-on`      | `arc-runner-java` | Runner label. `detekt` needs no Android SDK, even in an Android build |
+| `java-version` | `21`              | JDK that runs Gradle                                              |
