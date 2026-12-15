@@ -1,0 +1,45 @@
+## About
+
+Checks the markdown files a pull request changes, in two tiers of different severity:
+
+1. **Banned tokens fail the check.** A repository bans the names that must not come back into its
+   docs, such as those of a stack it left, except in the files that cite them as history.
+2. **Unresolved links only warn.** A markdown link, or a backticked path under one of the
+   repository's top-level folders, that points at nothing. Docs legitimately hold illustrative
+   paths, and a check that cries wolf gets switched off.
+
+The reusable workflow is [`.github/workflows/docs-hygiene.yml`](../.github/workflows/docs-hygiene.yml).
+It runs [`check-docs.sh`](check-docs.sh) from this repository, at the version the caller runs, on
+the files changed between the base and the head of the pull request.
+
+## Usage
+
+Call it at `master`. The trigger and any path filter stay with the caller.
+
+```yaml
+jobs:
+  docs:
+    name: Docs hygiene
+    uses: happn-app/github-actions/.github/workflows/docs-hygiene.yml@master
+    with:
+      banned: 'backstage|yarn'
+      allowlist: '^(README\.md|docs/adr/.*\.md)$'
+      roots: 'core|server|docs|\.github'
+```
+
+| Input       | Default           |                                                                                         |
+|-------------|-------------------|-----------------------------------------------------------------------------------------|
+| `banned`    | empty             | Extended regular expression of the banned tokens, matched case-insensitively. Empty bans nothing |
+| `allowlist` | empty             | Extended regular expression of the paths allowed to contain a banned token              |
+| `roots`     | empty             | Extended regular expression of the top-level folders whose backticked paths are checked. Empty checks none |
+| `runs-on`   | `arc-runner-tiny` | Runner label                                                                            |
+
+## Running it locally
+
+The script works with the bash 3.2 of macOS. From the root of the repository, with the same values
+as the caller, and with no argument to check every tracked markdown file:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/happn-app/github-actions/master/docs-hygiene/check-docs.sh \
+  | DOCS_BANNED='backstage|yarn' DOCS_ALLOWLIST='^(README\.md|docs/adr/.*\.md)$' DOCS_ROOTS='core|server|docs|\.github' bash -s
+```
