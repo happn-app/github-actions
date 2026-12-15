@@ -42,7 +42,8 @@ jobs:
         with:
           distribution: ${{ inputs.java-distribution }}
           java-version: ${{ inputs.java-version }}
-          cache: gradle
+
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Install Chromium
         if: inputs.chromium

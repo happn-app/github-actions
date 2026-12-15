@@ -5,13 +5,15 @@ Reusable workflows that run a Gradle build on a pull request. They live in
 
 Call them at `master`: every change is reviewed here before it merges, and a caller picks it up on
 its next run, with no bump of its own. Each one checks the repository out, sets up the JDK and
-Gradle, then runs its tasks.
+Gradle, then runs its tasks. The triggers, the concurrency group and the job that aggregates the
+checks stay with the caller.
 
 The arc runners have JDKs preinstalled but none on the `PATH`: `actions/setup-java` selects one, and
 downloads nothing when the distribution matches the runner's. `arc-runner-java` has Temurin 11, 17,
 21 and 25; `arc-runner-android` has Zulu 21 only. Gradle itself comes from the caller's wrapper, and
-`setup-java` caches `~/.gradle` between runs, as `mobile-apps` does. The triggers, the concurrency group and the job that aggregates the
-checks stay with the caller.
+`gradle/actions/setup-gradle` caches `~/.gradle` between runs. It writes that cache only from the
+default branch, and a pull request reads it: a caller whose CI runs on pull requests only gets no
+cache until a workflow also runs on pushes to its default branch.
 
 ## gradle.yml
 
