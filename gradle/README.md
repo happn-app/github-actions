@@ -64,3 +64,4 @@ jobs:
 |----------------|-------------------|-------------------------------------------------------------------------|
 | `runs-on`      | `arc-runner-java` | Runner label. `spotlessCheck` needs no Android SDK, even in an Android build |
 | `java-version` | `21`              | JDK that runs Gradle                                                    |
+| `java-distribution` | `temurin`    | Distribution of that JDK. Use `zulu` on `arc-runner-android`      |

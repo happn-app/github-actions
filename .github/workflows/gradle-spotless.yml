@@ -13,6 +13,11 @@ on:
         required: false
         default: '21'
         type: string
+      java-distribution:
+        description: Distribution of that JDK. Pick the one the runner has preinstalled, so nothing is downloaded.
+        required: false
+        default: temurin
+        type: string
 
 permissions:
   contents: read
@@ -26,10 +31,9 @@ jobs:
 
       - uses: actions/setup-java@v6
         with:
-          distribution: temurin
+          distribution: ${{ inputs.java-distribution }}
           java-version: ${{ inputs.java-version }}
-
-      - uses: gradle/actions/setup-gradle@v6
+          cache: gradle
 
       - name: Check the formatting
         run: ./gradlew spotlessCheck
