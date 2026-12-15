@@ -1,0 +1,50 @@
+name: Gradle
+
+on:
+  workflow_call:
+    inputs:
+      tasks:
+        description: Gradle tasks to run, separated by spaces.
+        required: true
+        type: string
+      runs-on:
+        description: Runner label for the job.
+        required: false
+        default: arc-runner-java
+        type: string
+      java-version:
+        description: JDK that runs Gradle.
+        required: false
+        default: '21'
+        type: string
+      chromium:
+        description: Install Chromium with nix and export CHROME_BIN, for Kotlin/Wasm and Kotlin/JS browser tests.
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  gradle:
+    name: ${{ inputs.tasks }}
+    runs-on: ${{ inputs.runs-on }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.java-version }}
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Install Chromium
+        if: inputs.chromium
+        run: echo "CHROME_BIN=$(nix build --no-link --print-out-paths nixpkgs#chromium)/bin/chromium" >> "$GITHUB_ENV"
+
+      - name: Run the Gradle tasks
+        env:
+          GRADLE_TASKS: ${{ inputs.tasks }}
+        run: ./gradlew $GRADLE_TASKS
