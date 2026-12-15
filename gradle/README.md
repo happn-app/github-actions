@@ -5,7 +5,12 @@ Reusable workflows that run a Gradle build on a pull request. They live in
 
 Call them at `master`: every change is reviewed here before it merges, and a caller picks it up on
 its next run, with no bump of its own. Each one checks the repository out, sets up the JDK and
-Gradle, then runs its tasks. The triggers, the concurrency group and the job that aggregates the
+Gradle, then runs its tasks.
+
+The arc runners have JDKs preinstalled but none on the `PATH`: `actions/setup-java` selects one, and
+downloads nothing when the distribution matches the runner's. `arc-runner-java` has Temurin 11, 17,
+21 and 25; `arc-runner-android` has Zulu 21 only. Gradle itself comes from the caller's wrapper, and
+`setup-java` caches `~/.gradle` between runs, as `mobile-apps` does. The triggers, the concurrency group and the job that aggregates the
 checks stay with the caller.
 
 ## gradle.yml
@@ -20,6 +25,7 @@ jobs:
     with:
       tasks: assemble lint
       runs-on: arc-runner-android
+      java-distribution: zulu
 
   tests:
     name: Tests
@@ -27,6 +33,7 @@ jobs:
     with:
       tasks: allTests test
       runs-on: arc-runner-android
+      java-distribution: zulu
       chromium: true
 ```
 
@@ -35,4 +42,5 @@ jobs:
 | `tasks`        | required          | Gradle tasks, separated by spaces. The job is named after them                      |
 | `runs-on`      | `arc-runner-java` | Runner label. Use `arc-runner-android` when a task needs the Android SDK            |
 | `java-version` | `21`              | JDK that runs Gradle. A toolchain the build declares is still provisioned by Gradle |
+| `java-distribution` | `temurin`    | Distribution of that JDK. Use `zulu` on `arc-runner-android`, the one it has preinstalled |
 | `chromium`     | `false`           | Install Chromium with nix and export `CHROME_BIN`, for Kotlin/Wasm or Kotlin/JS browser tests. The runner needs nix |
