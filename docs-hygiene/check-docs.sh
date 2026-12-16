@@ -6,6 +6,15 @@ BANNED="${DOCS_BANNED:-}"
 ALLOWLIST="${DOCS_ALLOWLIST:-}"
 ROOTS="${DOCS_ROOTS:-}"
 
+if [ -n "$BANNED" ]; then
+  grep -qE -- "$BANNED" < /dev/null
+  [ "$?" -eq 2 ] && { echo "::error::Invalid banned pattern: $BANNED"; exit 1; }
+fi
+if [ -n "$ALLOWLIST" ]; then
+  [[ "" =~ $ALLOWLIST ]]
+  [ "$?" -eq 2 ] && { echo "::error::Invalid allowlist pattern: $ALLOWLIST"; exit 1; }
+fi
+
 FILES=()
 if [ "$#" -gt 0 ]; then
   FILES=("$@")
