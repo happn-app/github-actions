@@ -11,9 +11,11 @@ checks stay with the caller.
 The arc runners have JDKs preinstalled but none on the `PATH`: `actions/setup-java` selects one, and
 downloads nothing when the distribution matches the runner's. `arc-runner-java` has Temurin 11, 17,
 21 and 25; `arc-runner-android` has Zulu 21 only. Gradle itself comes from the caller's wrapper, and
-`gradle/actions/setup-gradle` caches `~/.gradle` between runs. It writes that cache only from the
-default branch, and a pull request reads it: a caller whose CI runs on pull requests only gets no
-cache until a workflow also runs on pushes to its default branch.
+`gradle/actions/setup-gradle` caches `~/.gradle` between runs, with its open-source `basic` provider
+on top of `actions/cache`: the default `enhanced` one is proprietary, and only in free preview for
+private repositories. It writes that cache only from the default branch, and a pull request reads it:
+a caller whose CI runs on pull requests only gets no cache until a workflow also runs on pushes to its
+default branch.
 
 ## gradle.yml
 
@@ -37,6 +39,13 @@ jobs:
       runs-on: arc-runner-android
       java-distribution: zulu
       chromium: true
+
+  detekt:
+    name: detekt
+    uses: happn-app/github-actions/.github/workflows/gradle.yml@master
+    with:
+      tasks: detekt
+      reports: '**/build/reports/detekt/detekt.*'
 ```
 
 | Input          | Default           |                                                                                    |
@@ -46,3 +55,4 @@ jobs:
 | `java-version` | `21`              | JDK that runs Gradle. A toolchain the build declares is still provisioned by Gradle |
 | `java-distribution` | `temurin`    | Distribution of that JDK. Use `zulu` on `arc-runner-android`, the one it has preinstalled |
 | `chromium`     | `false`           | Install Chromium with nix and export `CHROME_BIN`, for Kotlin/Wasm or Kotlin/JS browser tests. The runner needs nix |
+| `reports`      | none              | Paths or globs, one per line, uploaded as the `<tasks> reports` artifact when the job fails |
