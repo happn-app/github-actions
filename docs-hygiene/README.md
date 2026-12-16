@@ -10,7 +10,7 @@ Checks the markdown files a pull request changes, in two tiers of different seve
 
 The reusable workflow is [`.github/workflows/docs-hygiene.yml`](../.github/workflows/docs-hygiene.yml).
 It runs [`check-docs.sh`](check-docs.sh) from this repository, at the version the caller runs, on
-the files changed between the base and the head of the pull request.
+the files the pull request changes, compared with the point where it left its base branch.
 
 ## Usage
 
