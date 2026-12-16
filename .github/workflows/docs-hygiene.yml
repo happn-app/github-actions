@@ -54,7 +54,7 @@ jobs:
         run: |
           changed=()
           while IFS= read -r line; do changed+=("$line"); done \
-            < <(git diff --name-only --diff-filter=d "$BASE_SHA" "$HEAD_SHA" -- '*.md')
+            < <(git diff --name-only --diff-filter=d "$BASE_SHA...$HEAD_SHA" -- '*.md')
           if [ "${#changed[@]}" -eq 0 ]; then
             echo "No markdown changes."
             exit 0
