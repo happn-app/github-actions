@@ -23,7 +23,7 @@ on:
         default: temurin
         type: string
       chromium:
-        description: Install Chromium with nix and export CHROME_BIN, for Kotlin/Wasm and Kotlin/JS browser tests.
+        description: Export CHROME_BIN for Kotlin/Wasm and Kotlin/JS browser tests, using the runner's Chromium when it has one and installing it with nix otherwise.
         required: false
         default: false
         type: boolean
@@ -52,9 +52,22 @@ jobs:
         with:
           cache-provider: basic
 
-      - name: Install Chromium
+      - name: Find or install Chromium
         if: inputs.chromium
-        run: echo "CHROME_BIN=$(nix build --no-link --print-out-paths nixpkgs#chromium)/bin/chromium" >> "$GITHUB_ENV"
+        run: |
+          if [ -n "${CHROME_BIN:-}" ] && [ -x "$CHROME_BIN" ]; then
+            echo "Using the runner's Chromium: $CHROME_BIN"
+            exit 0
+          fi
+          for name in chromium chromium-browser google-chrome; do
+            if path=$(command -v "$name"); then
+              echo "Using the runner's Chromium: $path"
+              echo "CHROME_BIN=$path" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          done
+          echo "No Chromium on the runner, installing it with nix."
+          echo "CHROME_BIN=$(nix build --no-link --print-out-paths nixpkgs#chromium)/bin/chromium" >> "$GITHUB_ENV"
 
       - name: Run the Gradle tasks
         env:

@@ -54,5 +54,5 @@ jobs:
 | `runs-on`      | `arc-runner-java` | Runner label. Use `arc-runner-android` when a task needs the Android SDK            |
 | `java-version` | `21`              | JDK that runs Gradle. A toolchain the build declares is still provisioned by Gradle |
 | `java-distribution` | `temurin`    | Distribution of that JDK. Use `zulu` on `arc-runner-android`, the one it has preinstalled |
-| `chromium`     | `false`           | Install Chromium with nix and export `CHROME_BIN`, for Kotlin/Wasm or Kotlin/JS browser tests. The runner needs nix |
+| `chromium`     | `false`           | Export `CHROME_BIN` for Kotlin/Wasm or Kotlin/JS browser tests. It uses the runner's Chromium (`CHROME_BIN`, or `chromium`, `chromium-browser` or `google-chrome` on the `PATH`), and installs it with nix otherwise, which then needs nix on the runner |
 | `reports`      | none              | Paths or globs, one per line, uploaded as the `<tasks> reports` artifact when the job fails |
