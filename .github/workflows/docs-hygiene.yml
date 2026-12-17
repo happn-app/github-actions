@@ -52,6 +52,10 @@ jobs:
           DOCS_ALLOWLIST: ${{ inputs.allowlist }}
           DOCS_ROOTS: ${{ inputs.roots }}
         run: |
+          if [ -z "$BASE_SHA" ] || [ -z "$HEAD_SHA" ]; then
+            echo "::error::Docs hygiene runs on pull_request and merge_group events, not $GITHUB_EVENT_NAME."
+            exit 1
+          fi
           changed=()
           while IFS= read -r line; do changed+=("$line"); done \
             < <(git diff --name-only --diff-filter=d "$BASE_SHA...$HEAD_SHA" -- '*.md')

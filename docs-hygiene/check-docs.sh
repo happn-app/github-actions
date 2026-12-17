@@ -14,6 +14,10 @@ if [ -n "$ALLOWLIST" ]; then
   [[ "" =~ $ALLOWLIST ]]
   [ "$?" -eq 2 ] && { echo "::error::Invalid allowlist pattern: $ALLOWLIST"; exit 1; }
 fi
+if [ -n "$ROOTS" ]; then
+  grep -qE -- "($ROOTS)/" < /dev/null
+  [ "$?" -eq 2 ] && { echo "::error::Invalid roots pattern: $ROOTS"; exit 1; }
+fi
 
 FILES=()
 if [ "$#" -gt 0 ]; then
@@ -31,7 +35,9 @@ for f in "${FILES[@]}"; do
   case "$f" in */build/*|*/node_modules/*|*/Pods/*) continue ;; esac
 
   if [ -n "$BANNED" ] && ! { [ -n "$ALLOWLIST" ] && [[ "$f" =~ $ALLOWLIST ]]; }; then
-    if hits=$(grep -niE "$BANNED" "$f"); then
+    hits=$(grep -niE -- "$BANNED" "$f"); rc=$?
+    [ "$rc" -eq 2 ] && { echo "::error file=$f::Could not search $f for banned tokens"; fail=1; }
+    if [ "$rc" -eq 0 ]; then
       while IFS= read -r line; do
         echo "::error file=$f,line=${line%%:*}::Banned token: ${line#*:}"
         fail=1
@@ -61,7 +67,7 @@ done
 
 [ "$warn" -eq 1 ] && echo "Unresolved links above are warnings, not failures: fix or adjust the doc."
 if [ "$fail" -eq 1 ]; then
-  echo "Documentation check failed: banned tokens are not allowed in these docs."
+  echo "Documentation check failed: see the errors above."
   exit 1
 fi
 echo "Documentation check passed."

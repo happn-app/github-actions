@@ -14,9 +14,16 @@ the files the pull request changes, compared with the point where it left its ba
 
 ## Usage
 
-Call it at `master`. The trigger and any path filter stay with the caller.
+Call it at `master`, on `pull_request` and, with a merge queue, `merge_group`: on any other event
+there is no base to compare with, and the job fails. Any path filter stays with the caller.
 
 ```yaml
+name: Docs hygiene
+
+on:
+  pull_request:
+  merge_group:
+
 jobs:
   docs:
     name: Docs hygiene
@@ -33,6 +40,10 @@ jobs:
 | `allowlist` | empty             | Extended regular expression of the paths allowed to contain a banned token              |
 | `roots`     | empty             | Extended regular expression of the top-level folders whose backticked paths are checked. Empty checks none |
 | `runs-on`   | `arc-runner-tiny` | Runner label                                                                            |
+
+Make the check required on the default branch, `docs / check-docs` with the job ids above, or list
+`docs` in the `needs` of the job that aggregates the caller's checks. An invalid `banned`,
+`allowlist` or `roots` pattern fails it.
 
 ## Running it locally
 
