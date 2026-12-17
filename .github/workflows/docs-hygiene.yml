@@ -43,6 +43,10 @@ jobs:
           path: .docs-hygiene
           sparse-checkout: docs-hygiene
 
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
       - name: Check the changed markdown files
         shell: bash
         env:
@@ -65,4 +69,4 @@ jobs:
           fi
           printf 'Checking %d file(s):\n' "${#changed[@]}"
           printf '  %s\n' "${changed[@]}"
-          .docs-hygiene/docs-hygiene/check-docs.sh "${changed[@]}"
+          node .docs-hygiene/docs-hygiene/check-docs.mts "${changed[@]}"
