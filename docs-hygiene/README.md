@@ -9,8 +9,9 @@ Checks the markdown files a pull request changes, in two tiers of different seve
    paths, and a check that cries wolf gets switched off.
 
 The reusable workflow is [`.github/workflows/docs-hygiene.yml`](../.github/workflows/docs-hygiene.yml).
-It runs [`check-docs.sh`](check-docs.sh) from this repository, at the version the caller runs, on
-the files the pull request changes, compared with the point where it left its base branch.
+It runs [`check-docs.mts`](check-docs.mts) from this repository, at the version the caller runs, on
+the files the pull request changes, compared with the point where it left its base branch. The
+script is TypeScript, which Node 24 runs as is: no dependency, no build step.
 
 ## Usage
 
@@ -47,10 +48,10 @@ Make the check required on the default branch, `docs / check-docs` with the job 
 
 ## Running it locally
 
-The script works with the bash 3.2 of macOS. From the root of the repository, with the same values
-as the caller, and with no argument to check every tracked markdown file:
+The script needs Node 24 or later, and nothing else. From the root of the repository, with the
+same values as the caller, and with no argument to check every tracked markdown file:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/happn-app/github-actions/master/docs-hygiene/check-docs.sh \
-  | DOCS_BANNED='backstage|yarn' DOCS_ALLOWLIST='^(README\.md|docs/adr/.*\.md)$' DOCS_ROOTS='core|server|docs|\.github' bash -s
+curl -fsSLo "${TMPDIR:-/tmp}/check-docs.mts" https://raw.githubusercontent.com/happn-app/github-actions/master/docs-hygiene/check-docs.mts
+DOCS_BANNED='backstage|yarn' DOCS_ALLOWLIST='^(README\.md|docs/adr/.*\.md)$' DOCS_ROOTS='core|server|docs|\.github' node "${TMPDIR:-/tmp}/check-docs.mts"
 ```
