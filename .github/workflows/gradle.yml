@@ -23,7 +23,7 @@ on:
         default: temurin
         type: string
       chromium:
-        description: Export CHROME_BIN for Kotlin/Wasm and Kotlin/JS browser tests, using the runner's Chromium when it has one and installing it with nix otherwise.
+        description: Install Chromium with nix and export CHROME_BIN, for Kotlin/Wasm and Kotlin/JS browser tests.
         required: false
         default: false
         type: boolean
@@ -52,32 +52,29 @@ jobs:
         with:
           cache-provider: basic
 
-      - name: Find or install Chromium
+      - name: Install Chromium
         if: inputs.chromium
         run: |
-          if [ -n "${CHROME_BIN:-}" ] && [ -x "$CHROME_BIN" ]; then
-            echo "Using the runner's Chromium: $CHROME_BIN"
-            exit 0
-          fi
-          for name in chromium chromium-browser google-chrome; do
-            if path=$(command -v "$name"); then
-              echo "Using the runner's Chromium: $path"
-              echo "CHROME_BIN=$path" >> "$GITHUB_ENV"
-              exit 0
-            fi
-          done
-          echo "No Chromium on the runner, installing it with nix."
-          echo "CHROME_BIN=$(nix build --no-link --print-out-paths nixpkgs#chromium)/bin/chromium" >> "$GITHUB_ENV"
+          chromium=$(nix build --no-link --print-out-paths nixpkgs#chromium)
+          echo "CHROME_BIN=$chromium/bin/chromium" >> "$GITHUB_ENV"
 
       - name: Run the Gradle tasks
         env:
           GRADLE_TASKS: ${{ inputs.tasks }}
         run: ./gradlew $GRADLE_TASKS
 
+      - name: Name the reports artifact
+        id: reports
+        if: failure() && inputs.reports != ''
+        env:
+          GRADLE_TASKS: ${{ inputs.tasks }}
+        run: |
+          echo "name=$(printf '%s reports' "$GRADLE_TASKS" | tr '":<>|*?\\/' '-')" >> "$GITHUB_OUTPUT"
+
       - name: Upload the reports
         if: failure() && inputs.reports != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ inputs.tasks }} reports
+          name: ${{ steps.reports.outputs.name }}
           path: ${{ inputs.reports }}
           if-no-files-found: ignore
