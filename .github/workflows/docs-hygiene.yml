@@ -1,0 +1,57 @@
+name: Docs hygiene
+
+on:
+  workflow_call:
+    inputs:
+      banned:
+        description: Extended regular expression of the tokens no markdown file may contain, matched case-insensitively. Empty bans nothing.
+        required: false
+        default: ''
+        type: string
+      allowlist:
+        description: Extended regular expression of the paths allowed to contain a banned token.
+        required: false
+        default: ''
+        type: string
+      roots:
+        description: Extended regular expression of the top-level folders whose backticked paths are checked, as in core|server|\.github. Empty checks none.
+        required: false
+        default: ''
+        type: string
+      runs-on:
+        description: Runner label for the job.
+        required: false
+        default: arc-runner-tiny
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check-docs:
+    name: check-docs
+    runs-on: ${{ inputs.runs-on }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: happn-app/github-actions
+          ref: ${{ github.job_workflow_sha }}
+          path: .docs-hygiene
+          sparse-checkout: docs-hygiene
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Check the changed markdown files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          DOCS_BANNED: ${{ inputs.banned }}
+          DOCS_ALLOWLIST: ${{ inputs.allowlist }}
+          DOCS_ROOTS: ${{ inputs.roots }}
+        run: node .docs-hygiene/docs-hygiene/check-docs.mts
