@@ -27,13 +27,46 @@ const banned = compile("banned", process.env.DOCS_BANNED ?? "", "i");
 const allowlist = compile("allowlist", process.env.DOCS_ALLOWLIST ?? "", "");
 const rootPaths = compile("roots", roots === "" ? "" : `\`(?:${roots})/[A-Za-z0-9._/-]+\``, "g", roots);
 
-const files = process.argv.length > 2
-  ? process.argv.slice(2)
-  : execFileSync("git", ["ls-files", "-z", "*.md"], { encoding: "utf8" }).split("\0").filter((file) => file !== "");
+function getFiles(): string[] {
+  if (process.argv.length > 2) {
+    return process.argv.slice(2);
+  }
+
+  const baseSha = process.env.BASE_SHA;
+  const headSha = process.env.HEAD_SHA;
+
+  if (process.env.GITHUB_ACTIONS || baseSha !== undefined || headSha !== undefined) {
+    if (!baseSha || !headSha) {
+      const eventName = process.env.GITHUB_EVENT_NAME ?? "this event";
+      console.log(`::error::Docs hygiene runs on pull_request and merge_group events, not ${eventName}.`);
+      process.exit(1);
+    }
+    const diff = execFileSync(
+      "git",
+      ["diff", "--name-only", "--diff-filter=d", `${baseSha}...${headSha}`, "--", "*.md"],
+      { encoding: "utf8" }
+    ).trim();
+
+    return diff === "" ? [] : diff.split("\n");
+  }
+
+  return execFileSync("git", ["ls-files", "-z", "*.md"], { encoding: "utf8" })
+    .split("\0")
+    .filter((file) => file !== "");
+}
+
+const files = getFiles();
 
 if (files.length === 0) {
-  console.log("No markdown files to check.");
+  console.log(process.env.BASE_SHA && process.env.HEAD_SHA ? "No markdown changes." : "No markdown files to check.");
   process.exit(0);
+}
+
+if (process.env.BASE_SHA && process.env.HEAD_SHA) {
+  console.log(`Checking ${files.length} file(s):`);
+  for (const file of files) {
+    console.log(`  ${file}`);
+  }
 }
 
 let failed = false;

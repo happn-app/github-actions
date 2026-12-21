@@ -48,25 +48,10 @@ jobs:
           node-version: '24'
 
       - name: Check the changed markdown files
-        shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
           DOCS_BANNED: ${{ inputs.banned }}
           DOCS_ALLOWLIST: ${{ inputs.allowlist }}
           DOCS_ROOTS: ${{ inputs.roots }}
-        run: |
-          if [ -z "$BASE_SHA" ] || [ -z "$HEAD_SHA" ]; then
-            echo "::error::Docs hygiene runs on pull_request and merge_group events, not $GITHUB_EVENT_NAME."
-            exit 1
-          fi
-          changed=()
-          while IFS= read -r line; do changed+=("$line"); done \
-            < <(git diff --name-only --diff-filter=d "$BASE_SHA...$HEAD_SHA" -- '*.md')
-          if [ "${#changed[@]}" -eq 0 ]; then
-            echo "No markdown changes."
-            exit 0
-          fi
-          printf 'Checking %d file(s):\n' "${#changed[@]}"
-          printf '  %s\n' "${changed[@]}"
-          node .docs-hygiene/docs-hygiene/check-docs.mts "${changed[@]}"
+        run: node .docs-hygiene/docs-hygiene/check-docs.mts
